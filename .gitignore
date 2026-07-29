@@ -1,0 +1,28 @@
+# Virtual environment
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Exported photos and their bookkeeping, in case a destination ever ends up
+# inside the repo. Never commit photo data or the manifests that describe it.
+PhotoArchive/
+.export-manifests/
+.osxphotos_export.db
+.osxphotos_export.db-shm
+.osxphotos_export.db-wal
+.osxphotos_export.db.lock
+
+# macOS
+.DS_Store
+
+# Editors
+.vscode/
+.idea/
+*.swp

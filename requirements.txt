@@ -1,0 +1,12 @@
+# Direct dependencies. Everything else (pyobjc, photoscript, ...) is pulled in
+# transitively by osxphotos.
+#
+# Requires Python 3.10 or newer. Verified on Python 3.14.6 / macOS 26.6.
+
+# Reads the Photos library database and handles the actual file export.
+osxphotos==0.76.1
+
+# PhotoKit bindings, used only by the separate deletion step. This is already an
+# osxphotos dependency; pinned here because photoexporter/deleter.py imports it
+# directly.
+pyobjc-framework-Photos==12.2.1
