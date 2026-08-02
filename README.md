@@ -4,6 +4,10 @@ Exports photos and videos from your macOS Photos library (synced via iCloud
 Photos) into a plain local folder tree organised as `YYYY/MM/DD`, one month at a
 time.
 
+There are two ways to drive it: a **point-and-click app** where you pick a year,
+then a month, then step through preview → export → verify → delete; and a **CLI**
+that does the same thing one command at a time.
+
 Deleting from the Photos library is a **separate, explicit step** that refuses to
 run until the export for that month has been verified file-by-file.
 
@@ -35,13 +39,16 @@ run until the export for that month has been verified file-by-file.
 ```bash
 cd ~/dev/icloud-photo-exporter
 /opt/homebrew/bin/python3.14 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+.venv/bin/pip install -r requirements.txt
 ```
 
 The explicit interpreter path matters here: the `python3` on this Mac is the
 system Python 3.9, which osxphotos does not support. Any Python 3.10+ works —
 adjust the path if you install a different version.
+
+You never need to activate the virtual environment. Both `photo-export-app` and
+`photo-export` locate `.venv` themselves and run it, so they work from any
+directory whether or not the venv is activated.
 
 ### Grant Full Disk Access (required)
 
@@ -58,13 +65,68 @@ permission error.
 To confirm it worked:
 
 ```bash
-source .venv/bin/activate
-python -c "import osxphotos; print(len(osxphotos.PhotosDB().photos()), 'items')"
+.venv/bin/python -c "import osxphotos; print(len(osxphotos.PhotosDB().photos()), 'items')"
 ```
 
-## Usage
+## The app
 
-The tool always works on a single month, and always in this order:
+```bash
+./photo-export-app
+```
+
+This scans your library, starts a small local server, and opens your browser.
+You then:
+
+1. **Pick a year** — only years that actually contain photos are shown, with
+   item counts and sizes
+2. **Pick a month** — same, with badges for months already exported and for items
+   that live only in iCloud
+3. **Work through the four steps** for that month — Preview, Export, Verify, and
+   finally Delete
+
+Progress from each step streams into a panel at the bottom of the window.
+
+The **Delete** button stays disabled until the month is fully exported and
+verified, and a message above it says exactly what is still outstanding — for
+example `Blocked: 17 of 18 items are exported. 1 item is not stored on this Mac`.
+
+If that message mentions items not stored on this Mac, tick **Download items not
+stored on this Mac** in Step 2, export again, then press **Rescan** so the app
+re-reads the library and sees the newly downloaded originals. Choosing it opens a
+confirmation dialog that spells out the iCloud consequences and requires you to
+type `DELETE 2022-02` exactly.
+
+### Try it safely first
+
+```bash
+./photo-export-app --demo
+```
+
+Demo mode uses synthetic data. Your real library is never read, and deletion is
+refused outright. Good for seeing the whole flow before pointing it at your
+photos. It exports placeholder files to `~/PhotoArchive-demo`, which you can
+delete freely.
+
+### App options
+
+| Option | Description |
+| --- | --- |
+| `--dest PATH` | Destination folder (default `~/PhotoArchive`) |
+| `--demo` | Synthetic data; your library is not read |
+| `--port N` | Listen on a specific port (default: pick a free one) |
+| `--no-browser` | Don't open a browser automatically |
+| `--library PATH` | Use a specific `.photoslibrary` |
+| `--include-hidden` | Include the Hidden album |
+| `--include-shared` | Include shared-album photos |
+
+The server listens only on `127.0.0.1` and requires a random token that is
+printed as part of the URL, so nothing else on your network — or in another
+browser tab — can reach it. Press Ctrl-C in the terminal to stop it.
+
+## The CLI
+
+The command line does exactly the same work, if you prefer it or want to script
+a backlog. It always works on a single month, in this order:
 **dry run → export → verify → (optionally) delete.**
 
 ### 1. Preview a month
@@ -192,13 +254,20 @@ truncated file that makes exported photos look unexported.
 ## Project layout
 
 ```
+photo-export-app             app entry point
 photo-export                 CLI entry point
 photoexporter/
+├── app.py                   app launcher
+├── webapp.py                HTTP server, API, and its security controls
+├── web/                     the interface (index.html, style.css, app.js)
+├── inventory.py             year/month rollup for the picker
+├── jobs.py                  background export/verify/delete jobs
 ├── cli.py                   argument parsing, output, confirmation prompts
 ├── library.py               opening the Photos library, month selection
 ├── exporter.py              the export itself, YYYY/MM/DD layout
 ├── manifest.py              manifest read/write and verification
-└── deleter.py               PhotoKit deletion, kept deliberately separate
+├── deleter.py               PhotoKit deletion, kept deliberately separate
+└── demo.py                  synthetic library for --demo
 ```
 
 ## Troubleshooting

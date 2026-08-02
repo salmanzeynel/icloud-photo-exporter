@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo Exporter</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo" aria-hidden="true">◧</span>
+      <div>
+        <h1>Photo Exporter</h1>
+        <p class="subtitle" id="library-label">Loading library…</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="totals" id="totals"></div>
+      <button class="ghost" id="refresh-btn" title="Rescan the Photos library">Rescan</button>
+    </div>
+  </header>
+
+  <div id="demo-banner" class="banner demo hidden">
+    <strong>Demo mode.</strong> This is synthetic data for trying the interface.
+    Your real Photos library is not being read, and nothing can be deleted.
+  </div>
+
+  <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"></nav>
+
+  <main id="main">
+    <section id="view-years" class="view">
+      <h2 class="view-title">Choose a year</h2>
+      <p class="view-hint">Years found in your Photos library, newest first.</p>
+      <div class="grid" id="years-grid"></div>
+    </section>
+
+    <section id="view-months" class="view hidden">
+      <h2 class="view-title" id="months-title"></h2>
+      <p class="view-hint">Months with photos or videos in this year.</p>
+      <div class="grid months" id="months-grid"></div>
+    </section>
+
+    <section id="view-month" class="view hidden">
+      <h2 class="view-title" id="month-title"></h2>
+      <div class="detail">
+        <div class="stats" id="month-stats"></div>
+        <div class="days" id="month-days"></div>
+      </div>
+
+      <div class="actions">
+        <h3>Step 1 &mdash; Preview</h3>
+        <p>See exactly what would be exported. Copies nothing.</p>
+        <button class="primary" data-action="dry_run">Preview (dry run)</button>
+
+        <h3>Step 2 &mdash; Export</h3>
+        <p>Copy this month into
+          <code id="dest-hint"></code> as <code>YYYY/MM/DD</code>.
+          Safe to re-run: files already exported are skipped.</p>
+        <label class="check">
+          <input type="checkbox" id="opt-download-missing">
+          Download items not stored on this Mac from iCloud (slower)
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-edited" checked>
+          Include edited versions
+        </label>
+        <label class="check">
+          <input type="checkbox" id="opt-raw" checked>
+          Include RAW components
+        </label>
+        <button class="primary" data-action="export">Export this month</button>
+
+        <h3>Step 3 &mdash; Verify</h3>
+        <p>Check every exported file is still on disk at the right size.</p>
+        <button class="primary" data-action="verify">Verify export</button>
+
+        <h3 class="danger-heading">Step 4 &mdash; Delete from Photos</h3>
+        <p class="danger-text">
+          Removes this month from your Photos library. Because your library syncs
+          with iCloud Photos, the items are removed from iCloud and from
+          <strong>every device signed into your account</strong> &mdash; not just this
+          Mac. Photos keeps them in Recently Deleted for 30 days.
+        </p>
+        <p class="danger-text">
+          This is blocked until every item in the month is verified as exported.
+        </p>
+        <div id="delete-status" class="delete-status"></div>
+        <button class="danger" id="delete-btn" data-action="delete-open">
+          Delete this month from Photos…
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <section id="job-panel" class="job-panel hidden">
+    <div class="job-head">
+      <span class="job-status" id="job-status"></span>
+      <button class="ghost" id="job-close">Close</button>
+    </div>
+    <pre class="job-log" id="job-log"></pre>
+  </section>
+
+  <div class="modal-backdrop hidden" id="delete-modal">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <h2 id="modal-title">Delete <span id="modal-month"></span> from Photos?</h2>
+
+      <div class="modal-warning">
+        <p><strong id="modal-count"></strong> will be removed from your Photos library.</p>
+        <ul>
+          <li>They disappear from <strong>iCloud and every device</strong> on your account.</li>
+          <li>Photos keeps them in <strong>Recently Deleted for 30 days</strong>, then they are gone.</li>
+          <li>Your exported copies in <code id="modal-dest"></code> are not touched.</li>
+        </ul>
+      </div>
+
+      <div id="modal-verify" class="modal-verify"></div>
+
+      <label for="confirm-input" class="confirm-label">
+        Type <code id="confirm-phrase"></code> to confirm:
+      </label>
+      <input type="text" id="confirm-input" autocomplete="off" spellcheck="false"
+             placeholder="Type the phrase exactly">
+
+      <div class="modal-buttons">
+        <button class="ghost" id="modal-cancel">Cancel</button>
+        <button class="danger" id="modal-confirm" disabled>Delete permanently</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.APP_TOKEN = "__TOKEN__";
+    window.APP_DEMO = __DEMO__;
+  </script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
