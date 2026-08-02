@@ -19,6 +19,9 @@ PhotoArchive/
 .osxphotos_export.db-wal
 .osxphotos_export.db.lock
 
+# Personal notes, kept local and out of the published repo
+guide.md
+
 # macOS
 .DS_Store
 

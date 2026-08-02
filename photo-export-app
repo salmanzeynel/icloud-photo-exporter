@@ -1,0 +1,24 @@
+#!/bin/sh
+# Launcher for the Photo Exporter app.
+#
+# This deliberately does NOT use "#!/usr/bin/env python3": that would pick up
+# whichever python3 is on your PATH, which will not have osxphotos installed.
+# Instead it always runs the project's own virtual environment, so the app works
+# from any directory and whether or not the venv is activated.
+
+DIR=$(cd "$(dirname "$0")" && pwd)
+VENV_PYTHON="$DIR/.venv/bin/python"
+
+if [ ! -x "$VENV_PYTHON" ]; then
+    echo "No virtual environment found at $DIR/.venv" >&2
+    echo "" >&2
+    echo "Create it with:" >&2
+    echo "  cd $DIR" >&2
+    echo "  /opt/homebrew/bin/python3.14 -m venv .venv" >&2
+    echo "  .venv/bin/pip install -r requirements.txt" >&2
+    exit 1
+fi
+
+# PYTHONPATH so the photoexporter package is importable from any working
+# directory; -u so the URL appears immediately even when output is piped.
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec "$VENV_PYTHON" -u -m photoexporter.app "$@"

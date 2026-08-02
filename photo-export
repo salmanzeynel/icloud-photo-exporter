@@ -1,9 +1,20 @@
-#!/usr/bin/env python3
-"""Entry point wrapper so the tool can be run as ./photo-export."""
+#!/bin/sh
+# Launcher for the Photo Exporter CLI.
+#
+# See the note in photo-export-app: this runs the project's own virtual
+# environment rather than whichever python3 happens to be on your PATH.
 
-import sys
+DIR=$(cd "$(dirname "$0")" && pwd)
+VENV_PYTHON="$DIR/.venv/bin/python"
 
-from photoexporter.cli import main
+if [ ! -x "$VENV_PYTHON" ]; then
+    echo "No virtual environment found at $DIR/.venv" >&2
+    echo "" >&2
+    echo "Create it with:" >&2
+    echo "  cd $DIR" >&2
+    echo "  /opt/homebrew/bin/python3.14 -m venv .venv" >&2
+    echo "  .venv/bin/pip install -r requirements.txt" >&2
+    exit 1
+fi
 
-if __name__ == "__main__":
-    sys.exit(main())
+PYTHONPATH="$DIR${PYTHONPATH:+:$PYTHONPATH}" exec "$VENV_PYTHON" -u -m photoexporter.cli "$@"
